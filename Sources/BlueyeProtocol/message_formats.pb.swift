@@ -7236,6 +7236,132 @@ public nonisolated struct Blueye_Protocol_Imu: Sendable {
   fileprivate var _magnetometer: Blueye_Protocol_Vector3? = nil
 }
 
+/// Compass EMI compensation on an X3 Ultra.
+///
+/// The board's own currents shift both magnetometers. The observer subtracts an offset predicted from the
+/// Jetson module's rail currents, the tilt and the compass temperature, relative to the conditions of the
+/// compass calibration. Imu1Tel and Imu2Tel stay raw: raw minus correction is the field the observer uses.
+public nonisolated struct Blueye_Protocol_CompassEmi: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  /// State of the compensation.
+  public var state: Blueye_Protocol_CompassEmi.State = .unspecified
+
+  /// Rail currents; absent when they cannot be read.
+  public var railCurrents: Blueye_Protocol_CompassEmi.RailCurrents {
+    get {_railCurrents ?? Blueye_Protocol_CompassEmi.RailCurrents()}
+    set {_railCurrents = newValue}
+  }
+  /// Returns true if `railCurrents` has been explicitly set.
+  public var hasRailCurrents: Bool {self._railCurrents != nil}
+  /// Clears the value of `railCurrents`. Subsequent reads from it will return its default value.
+  public mutating func clearRailCurrents() {self._railCurrents = nil}
+
+  /// Subtracted from IMU 1's raw magnetometer (μT); absent unless active.
+  public var imu1Correction: Blueye_Protocol_Vector3 {
+    get {_imu1Correction ?? Blueye_Protocol_Vector3()}
+    set {_imu1Correction = newValue}
+  }
+  /// Returns true if `imu1Correction` has been explicitly set.
+  public var hasImu1Correction: Bool {self._imu1Correction != nil}
+  /// Clears the value of `imu1Correction`. Subsequent reads from it will return its default value.
+  public mutating func clearImu1Correction() {self._imu1Correction = nil}
+
+  /// Subtracted from IMU 2's raw magnetometer (μT); absent unless active.
+  public var imu2Correction: Blueye_Protocol_Vector3 {
+    get {_imu2Correction ?? Blueye_Protocol_Vector3()}
+    set {_imu2Correction = newValue}
+  }
+  /// Returns true if `imu2Correction` has been explicitly set.
+  public var hasImu2Correction: Bool {self._imu2Correction != nil}
+  /// Clears the value of `imu2Correction`. Subsequent reads from it will return its default value.
+  public mutating func clearImu2Correction() {self._imu2Correction = nil}
+
+  /// The compass counts as uncertain while the camera tilt moves.
+  public var tiltMoving: Bool = false
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  /// State of the compensation.
+  public nonisolated enum State: SwiftProtobuf.Enum, Swift.CaseIterable {
+    public typealias RawValue = Int
+
+    /// Unspecified.
+    case unspecified // = 0
+
+    /// No model installed: the rail currents are reported, nothing is subtracted.
+    case noModel // = 1
+
+    /// A model, but no reference yet: calibrate the compass to start correcting.
+    case noReference // = 2
+
+    /// Correcting.
+    case active // = 3
+    case UNRECOGNIZED(Int)
+
+    public init() {
+      self = .unspecified
+    }
+
+    public init?(rawValue: Int) {
+      switch rawValue {
+      case 0: self = .unspecified
+      case 1: self = .noModel
+      case 2: self = .noReference
+      case 3: self = .active
+      default: self = .UNRECOGNIZED(rawValue)
+      }
+    }
+
+    public var rawValue: Int {
+      switch self {
+      case .unspecified: return 0
+      case .noModel: return 1
+      case .noReference: return 2
+      case .active: return 3
+      case .UNRECOGNIZED(let i): return i
+      }
+    }
+
+    // The compiler won't synthesize support with the UNRECOGNIZED case.
+    public static let allCases: [Blueye_Protocol_CompassEmi.State] = [
+      .unspecified,
+      .noModel,
+      .noReference,
+      .active,
+    ]
+
+  }
+
+  /// Current on the Jetson module's INA3221 rails.
+  public nonisolated struct RailCurrents: Sendable {
+    // SwiftProtobuf.Message conformance is added in an extension below. See the
+    // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+    // methods supported on all messages.
+
+    /// Total input current, VDD_IN (A).
+    public var vddIn: Float = 0
+
+    /// CPU, GPU and CV current, VDD_CPU_GPU_CV (A).
+    public var cpuGpuCv: Float = 0
+
+    /// SoC current, VDD_SOC (A).
+    public var soc: Float = 0
+
+    public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+    public init() {}
+  }
+
+  public init() {}
+
+  fileprivate var _railCurrents: Blueye_Protocol_CompassEmi.RailCurrents? = nil
+  fileprivate var _imu1Correction: Blueye_Protocol_Vector3? = nil
+  fileprivate var _imu2Correction: Blueye_Protocol_Vector3? = nil
+}
+
 /// Medusa gamma ray sensor spectrometer data.
 public nonisolated struct Blueye_Protocol_MedusaSpectrometerData: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
@@ -15617,6 +15743,104 @@ nonisolated extension Blueye_Protocol_Imu: SwiftProtobuf.Message, SwiftProtobuf.
     if lhs._gyroscope != rhs._gyroscope {return false}
     if lhs._magnetometer != rhs._magnetometer {return false}
     if lhs.temperature != rhs.temperature {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Blueye_Protocol_CompassEmi: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".CompassEmi"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}state\0\u{3}rail_currents\0\u{3}imu1_correction\0\u{3}imu2_correction\0\u{3}tilt_moving\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularEnumField(value: &self.state) }()
+      case 2: try { try decoder.decodeSingularMessageField(value: &self._railCurrents) }()
+      case 3: try { try decoder.decodeSingularMessageField(value: &self._imu1Correction) }()
+      case 4: try { try decoder.decodeSingularMessageField(value: &self._imu2Correction) }()
+      case 5: try { try decoder.decodeSingularBoolField(value: &self.tiltMoving) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
+    if self.state != .unspecified {
+      try visitor.visitSingularEnumField(value: self.state, fieldNumber: 1)
+    }
+    try { if let v = self._railCurrents {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 2)
+    } }()
+    try { if let v = self._imu1Correction {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 3)
+    } }()
+    try { if let v = self._imu2Correction {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 4)
+    } }()
+    if self.tiltMoving != false {
+      try visitor.visitSingularBoolField(value: self.tiltMoving, fieldNumber: 5)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Blueye_Protocol_CompassEmi, rhs: Blueye_Protocol_CompassEmi) -> Bool {
+    if lhs.state != rhs.state {return false}
+    if lhs._railCurrents != rhs._railCurrents {return false}
+    if lhs._imu1Correction != rhs._imu1Correction {return false}
+    if lhs._imu2Correction != rhs._imu2Correction {return false}
+    if lhs.tiltMoving != rhs.tiltMoving {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Blueye_Protocol_CompassEmi.State: SwiftProtobuf._ProtoNameProviding {
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0STATE_UNSPECIFIED\0\u{1}STATE_NO_MODEL\0\u{1}STATE_NO_REFERENCE\0\u{1}STATE_ACTIVE\0")
+}
+
+nonisolated extension Blueye_Protocol_CompassEmi.RailCurrents: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = Blueye_Protocol_CompassEmi.protoMessageName + ".RailCurrents"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}vdd_in\0\u{3}cpu_gpu_cv\0\u{1}soc\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularFloatField(value: &self.vddIn) }()
+      case 2: try { try decoder.decodeSingularFloatField(value: &self.cpuGpuCv) }()
+      case 3: try { try decoder.decodeSingularFloatField(value: &self.soc) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if self.vddIn.bitPattern != 0 {
+      try visitor.visitSingularFloatField(value: self.vddIn, fieldNumber: 1)
+    }
+    if self.cpuGpuCv.bitPattern != 0 {
+      try visitor.visitSingularFloatField(value: self.cpuGpuCv, fieldNumber: 2)
+    }
+    if self.soc.bitPattern != 0 {
+      try visitor.visitSingularFloatField(value: self.soc, fieldNumber: 3)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Blueye_Protocol_CompassEmi.RailCurrents, rhs: Blueye_Protocol_CompassEmi.RailCurrents) -> Bool {
+    if lhs.vddIn != rhs.vddIn {return false}
+    if lhs.cpuGpuCv != rhs.cpuGpuCv {return false}
+    if lhs.soc != rhs.soc {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
